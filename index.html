@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Aggregator — Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                        <rect x="2" y="2" width="12" height="12" rx="3" stroke="#00f0ff" stroke-width="2" fill="none"/>
+                        <rect x="18" y="2" width="12" height="12" rx="3" stroke="#00f0ff" stroke-width="2" fill="none"/>
+                        <rect x="2" y="18" width="12" height="12" rx="3" stroke="#00f0ff" stroke-width="2" fill="none"/>
+                        <rect x="18" y="18" width="12" height="12" rx="3" stroke="#00f0ff" stroke-width="2" fill="none"/>
+                        <circle cx="8" cy="8" r="2.5" fill="#00f0ff"/>
+                        <circle cx="24" cy="8" r="2.5" fill="#ff6b6b"/>
+                        <circle cx="8" cy="24" r="2.5" fill="#ffd93d"/>
+                        <circle cx="24" cy="24" r="2.5" fill="#6bff6b"/>
+                    </svg>
+                    <span>Product&nbsp;Aggregator</span>
+                </div>
+                <span class="badge">v2.0</span>
+            </div>
+            <div class="header-right">
+                <button class="export-btn" data-export="csv" title="CSV (Windows-1251)">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2M4 7l4 4 4-4M8 11V1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    CSV
+                </button>
+                <button class="export-btn" data-export="excel" title="Excel (.xlsx)">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2M4 7l4 4 4-4M8 11V1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Excel
+                </button>
+                <button class="export-btn" data-export="json" title="JSON">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2M4 7l4 4 4-4M8 11V1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    JSON
+                </button>
+            </div>
+        </header>
+
+        <div class="filters-bar" id="filters-bar">
+            <div class="filter-group" id="filter-category-group">
+                <label class="filter-label">Категория</label>
+                <div class="dropdown" data-filter="category">
+                    <button class="dropdown-trigger" type="button">
+                        <span class="dropdown-selected">Все категории</span>
+                        <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 12 12"><path d="M3 5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+                    </button>
+                    <div class="dropdown-panel" id="dropdown-category"></div>
+                </div>
+            </div>
+            <div class="filter-group" id="filter-seller-group">
+                <label class="filter-label">Продавец</label>
+                <div class="dropdown" data-filter="seller">
+                    <button class="dropdown-trigger" type="button">
+                        <span class="dropdown-selected">Все продавцы</span>
+                        <svg class="dropdown-arrow" width="12" height="12" viewBox="0 0 12 12"><path d="M3 5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+                    </button>
+                    <div class="dropdown-panel" id="dropdown-seller"></div>
+                </div>
+            </div>
+            <div class="filter-group range-group">
+                <label class="filter-label">Цена, ₽</label>
+                <div class="range-inputs">
+                    <input type="number" id="filter-price-min" class="filter-input" placeholder="от" min="0" step="100">
+                    <span class="range-sep">—</span>
+                    <input type="number" id="filter-price-max" class="filter-input" placeholder="до" min="0" step="100">
+                </div>
+            </div>
+            <div class="filter-group range-group">
+                <label class="filter-label">Рейтинг</label>
+                <div class="range-inputs">
+                    <input type="number" id="filter-rating-min" class="filter-input" placeholder="от" min="0" max="5" step="0.1">
+                    <span class="range-sep">—</span>
+                    <input type="number" id="filter-rating-max" class="filter-input" placeholder="до" min="0" max="5" step="0.1">
+                </div>
+            </div>
+            <div class="filter-group range-group">
+                <label class="filter-label">Скидка, %</label>
+                <div class="range-inputs">
+                    <input type="number" id="filter-discount-min" class="filter-input" placeholder="от" min="0" max="100">
+                    <span class="range-sep">—</span>
+                    <input type="number" id="filter-discount-max" class="filter-input" placeholder="до" min="0" max="100">
+                </div>
+            </div>
+            <div class="filter-group toggle-group">
+                <label class="filter-label">В наличии</label>
+                <label class="toggle">
+                    <input type="checkbox" id="filter-instock" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="filter-group range-group date-group">
+                <label class="filter-label">Дата</label>
+                <div class="range-inputs">
+                    <input type="date" id="filter-date-from" class="filter-input">
+                    <span class="range-sep">—</span>
+                    <input type="date" id="filter-date-to" class="filter-input">
+                </div>
+            </div>
+            <button class="filters-reset" id="filters-reset" title="Сбросить фильтры">✕</button>
+        </div>
+
+        <div class="stats-bar" id="stats-bar">
+            <div class="stat-item">
+                <span class="stat-value" id="stat-total">0</span>
+                <span class="stat-label">товаров</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="stat-avg-price">0 ₽</span>
+                <span class="stat-label">ср. цена</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="stat-avg-rating">0</span>
+                <span class="stat-label">ср. рейтинг</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="stat-total-sales">0</span>
+                <span class="stat-label">продаж</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="stat-avg-discount">0%</span>
+                <span class="stat-label">ср. скидка</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="stat-sellers">0</span>
+                <span class="stat-label">продавцов</span>
+            </div>
+        </div>
+
+        <main class="dashboard">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h2 class="chart-title">Структура ассортимента</h2>
+                    <span class="chart-desc">Категория → подкатегория → продавец</span>
+                </div>
+                <div class="chart-container" id="chart-sankey"></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h2 class="chart-title">Многомерный анализ</h2>
+                    <span class="chart-desc">Parallel Coordinates — цена, рейтинг, продажи, скидка, отзывы</span>
+                </div>
+                <div class="chart-container" id="chart-parallel"></div>
+            </div>
+            <div class="chart-card chart-card-wide">
+                <div class="chart-header">
+                    <h2 class="chart-title">Активность продаж по дням</h2>
+                    <span class="chart-desc">Календарь за последние 180 дней</span>
+                </div>
+                <div class="chart-container" id="chart-calendar"></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h2 class="chart-title">Связи категорий и продавцов</h2>
+                    <span class="chart-desc">Circular network — перетоки между сегментами</span>
+                </div>
+                <div class="chart-container" id="chart-chord"></div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <span>Product Aggregator &copy; 2026</span>
+            <span>Демонстрационные данные · Все совпадения случайны</span>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
