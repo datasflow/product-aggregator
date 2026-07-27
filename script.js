@@ -83,19 +83,6 @@
 
     let allProducts = [];
     let filteredProducts = [];
-    let filterState = {
-        categories: [],
-        sellers: [],
-        priceMin: null,
-        priceMax: null,
-        ratingMin: null,
-        ratingMax: null,
-        discountMin: null,
-        discountMax: null,
-        inStock: true,
-        dateFrom: null,
-        dateTo: null
-    };
     let charts = {};
 
     function randomInt(min, max) {
@@ -279,7 +266,6 @@
     }
 
     function initRangeFilters() {
-        const inputs = document.querySelectorAll('.range-group .filter-input, .toggle-group .filter-input');
         document.querySelectorAll('.filter-input').forEach(el => {
             el.addEventListener('input', () => applyFilters());
             el.addEventListener('change', () => applyFilters());
@@ -302,10 +288,6 @@
         document.getElementById('stat-total-sales').textContent = formatNum(totalSales);
         document.getElementById('stat-avg-discount').textContent = avgDisc + '%';
         document.getElementById('stat-sellers').textContent = sellers;
-    }
-
-    function truncateText(text, maxLen) {
-        return text.length > maxLen ? text.slice(0, maxLen) + '...' : text;
     }
 
     function renderSankey(chart, data) {
@@ -542,19 +524,102 @@
         }, true);
     }
 
+    function renderTreemap(chart, data) {
+        if (!data.length) {
+            chart.setOption({ series: [] }, true);
+            return;
+        }
+        const cats = [...new Set(data.map(p => p.category))];
+        const treemapData = cats.map(cat => {
+            const items = data.filter(p => p.category === cat);
+            const subs = [...new Set(items.map(p => p.subCategory))];
+            return {
+                name: cat,
+                itemStyle: { color: CATEGORY_COLORS[cat] },
+                children: subs.map(sub => {
+                    const count = items.filter(p => p.subCategory === sub).length;
+                    return { name: sub, value: count };
+                })
+            };
+        });
+
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const labelColor = isDark ? '#e6f1ff' : '#1a1d2e';
+        const borderColor = isDark ? '#0a0e17' : '#ffffff';
+
+        chart.setOption({
+            tooltip: {
+                backgroundColor: isDark ? '#131a2b' : '#ffffff',
+                borderColor: isDark ? '#1e2a4a' : '#e0e3eb',
+                textStyle: { color: isDark ? '#e6f1ff' : '#1a1d2e', fontSize: 12 },
+                formatter: (p) => {
+                    if (p.dataType === 'node' && p.treePathInfo) {
+                        const path = p.treePathInfo.map(n => n.name).filter(Boolean).join(' / ');
+                        return `<strong>${path}</strong><br/>Товаров: <strong>${p.value}</strong>`;
+                    }
+                    return `<strong>${p.name}</strong><br/>Товаров: ${p.value || 0}`;
+                }
+            },
+            series: [{
+                type: 'treemap',
+                roam: false,
+                nodeClick: false,
+                width: '96%',
+                height: '92%',
+                top: '4%',
+                left: '2%',
+                data: treemapData,
+                breadcrumb: { show: false },
+                label: {
+                    show: true,
+                    formatter: (p) => {
+                        if (p.name && p.value != null) return `${p.name}\n${p.value} шт`;
+                        return p.name || '';
+                    },
+                    color: labelColor,
+                    fontSize: 10,
+                    fontWeight: 'bold'
+                },
+                itemStyle: {
+                    borderColor: borderColor,
+                    borderWidth: 2
+                },
+                levels: [
+                    {
+                        colorSaturation: [0.3, 0.6],
+                        itemStyle: { borderColor: borderColor, borderWidth: 3, gapWidth: 2 }
+                    },
+                    {
+                        colorSaturation: [0.4, 0.7],
+                        itemStyle: { borderColor: borderColor, borderWidth: 2, gapWidth: 1 }
+                    }
+                ],
+                animationDuration: 600,
+                animationEasing: 'cubicOut'
+            }]
+        }, true);
+    }
+
     let allCategories = [];
     let allSellers = [];
     let filterDropdowns = {};
 
-    function initCharts() {
-        charts.sankey = echarts.init(document.getElementById('chart-sankey'), 'dark');
-        charts.parallel = echarts.init(document.getElementById('chart-parallel'), 'dark');
-        charts.calendar = echarts.init(document.getElementById('chart-calendar'), 'dark');
-        charts.chord = echarts.init(document.getElementById('chart-chord'), 'dark');
+    function initCharts(theme) {
+        const eTheme = theme === 'dark' ? 'dark' : undefined;
+        charts.sankey = echarts.init(document.getElementById('chart-sankey'), eTheme);
+        charts.parallel = echarts.init(document.getElementById('chart-parallel'), eTheme);
+        charts.calendar = echarts.init(document.getElementById('chart-calendar'), eTheme);
+        charts.chord = echarts.init(document.getElementById('chart-chord'), eTheme);
+        charts.treemap = echarts.init(document.getElementById('chart-treemap'), eTheme);
 
-        window.addEventListener('resize', () => {
-            Object.values(charts).forEach(ch => ch.resize());
-        });
+        if (!window.__chartResizeBound) {
+            window.addEventListener('resize', () => {
+                Object.values(charts).forEach(ch => {
+                    if (ch && !ch.isDisposed()) ch.resize();
+                });
+            });
+            window.__chartResizeBound = true;
+        }
     }
 
     function updateCharts(data) {
@@ -562,6 +627,7 @@
         renderParallel(charts.parallel, data);
         renderCalendar(charts.calendar, data);
         renderChord(charts.chord, data);
+        renderTreemap(charts.treemap, data);
     }
 
     function escapeCSV(val) {
@@ -623,29 +689,38 @@
     function exportExcel() {
         const data = filteredProducts;
         if (!data.length) return;
-        const rows = data.map(p => ({
-            'ID': p.id,
-            'Название': p.name,
-            'Категория': p.category,
-            'Подкатегория': p.subCategory,
-            'Продавец': p.seller,
-            'Цена': p.price,
-            'Рейтинг': p.rating,
-            'Продажи': p.sales,
-            'Остаток': p.stock,
-            'В наличии': p.inStock ? 'Да' : 'Нет',
-            'Скидка %': p.discount,
-            'Дата добавления': p.dateAdded
-        }));
-        const wb = XLSX.utils.book_new();
-        const ws = XLSX.utils.json_to_sheet(rows);
-        ws['!cols'] = [
-            { wch: 6 }, { wch: 40 }, { wch: 16 }, { wch: 18 },
-            { wch: 18 }, { wch: 10 }, { wch: 8 }, { wch: 10 },
-            { wch: 8 }, { wch: 10 }, { wch: 8 }, { wch: 14 }
-        ];
-        XLSX.utils.book_append_sheet(wb, ws, 'Товары');
-        XLSX.writeFile(wb, 'products.xlsx');
+        try {
+            if (typeof XLSX === 'undefined' || !XLSX.utils || !XLSX.writeFile) {
+                exportCSV();
+                return;
+            }
+            const rows = data.map(p => ({
+                'ID': p.id,
+                'Название': p.name,
+                'Категория': p.category,
+                'Подкатегория': p.subCategory,
+                'Продавец': p.seller,
+                'Цена': p.price,
+                'Рейтинг': p.rating,
+                'Продажи': p.sales,
+                'Остаток': p.stock,
+                'В наличии': p.inStock ? 'Да' : 'Нет',
+                'Скидка %': p.discount,
+                'Дата добавления': p.dateAdded
+            }));
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(rows);
+            ws['!cols'] = [
+                { wch: 6 }, { wch: 40 }, { wch: 16 }, { wch: 18 },
+                { wch: 18 }, { wch: 10 }, { wch: 8 }, { wch: 10 },
+                { wch: 8 }, { wch: 10 }, { wch: 8 }, { wch: 14 }
+            ];
+            XLSX.utils.book_append_sheet(wb, ws, 'Товары');
+            XLSX.writeFile(wb, 'products.xlsx');
+        } catch (e) {
+            console.warn('Excel export failed, falling back to CSV:', e);
+            exportCSV();
+        }
     }
 
     function exportJSON() {
@@ -672,6 +747,29 @@
         });
     }
 
+    function applyChartTheme(theme) {
+        Object.values(charts).forEach(ch => {
+            if (ch) ch.dispose();
+        });
+        charts = {};
+        initCharts(theme);
+        if (filteredProducts.length) updateCharts(filteredProducts);
+    }
+
+    function initThemeToggle() {
+        const saved = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', saved);
+        applyChartTheme(saved);
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = current === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            applyChartTheme(next);
+        });
+    }
+
     function init() {
         allProducts = generateAllProducts(300);
         filteredProducts = [...allProducts];
@@ -688,7 +786,7 @@
         selDD.render(allSellers);
 
         initRangeFilters();
-        initCharts();
+        initThemeToggle();
         initExportButtons();
 
         applyFilters();

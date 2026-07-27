@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -40,6 +40,16 @@
                 <button class="export-btn" data-export="json" title="JSON">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2M4 7l4 4 4-4M8 11V1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     JSON
+                </button>
+                <div class="header-divider"></div>
+                <button class="theme-toggle" id="theme-toggle" title="Переключить тему">
+                    <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2"/>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                        <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
                 </button>
             </div>
         </header>
@@ -158,6 +168,13 @@
             </div>
             <div class="chart-card">
                 <div class="chart-header">
+                    <h2 class="chart-title">Ассортимент по категориям</h2>
+                    <span class="chart-desc">Treemap — количество товаров</span>
+                </div>
+                <div class="chart-container" id="chart-treemap"></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
                     <h2 class="chart-title">Связи категорий и продавцов</h2>
                     <span class="chart-desc">Circular network — перетоки между сегментами</span>
                 </div>
@@ -172,7 +189,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
