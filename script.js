@@ -88,10 +88,6 @@
         return Math.random() * (max - min) + min;
     }
 
-    function pickRandom(arr) {
-        return arr[Math.floor(Math.random() * arr.length)];
-    }
-
     function clamp(v, min, max) {
         return Math.max(min, Math.min(max, v));
     }
@@ -107,34 +103,36 @@
         return `${yyyy}-${mm}-${dd}`;
     }
 
-    function randomDate(daysAgo) {
-        const now = new Date();
-        const past = new Date(now);
-        past.setDate(past.getDate() - randomInt(0, daysAgo));
-        return past;
-    }
-
-    function generateProduct(id) {
-        const cat = pickRandom(CATEGORIES);
-        const subCat = pickRandom(cat.subCategories);
-        const seller = pickRandom(cat.sellers);
-        const name = pickRandom(cat.names[subCat]);
-        const price = randomInt(cat.priceRange[0], cat.priceRange[1]);
-        const rating = clamp(Math.round((randomFloat(3.0, 5.0) + randomFloat(0, 0.5)) * 10) / 10, 1, 5);
-        const baseSales = randomInt(5, 8000);
-        const sales = Math.round(baseSales * (1 - 0.3 * Math.log2(1 + price / 5000) / 10));
-        const stock = randomInt(0, 250);
-        const discount = Math.random() < 0.6 ? randomInt(3, 55) : 0;
-        const reviews = Math.max(0, Math.round(sales * randomFloat(0.01, 0.08)));
-        const dateAdded = formatDate(randomDate(180));
-        return { id, name, category: cat.name, subCategory: subCat, seller, price, rating, reviews, sales, stock, inStock: stock > 0, discount, dateAdded };
-    }
-
     function generateAllProducts(count) {
         const products = [];
-        for (let i = 0; i < count; i++) {
-            products.push(generateProduct(i + 1));
-        }
+        let id = 0;
+        const perCat = Math.ceil(count / CATEGORIES.length);
+        CATEGORIES.forEach((cat, ci) => {
+            const n = ci < CATEGORIES.length - 1 ? perCat : count - id;
+            for (let i = 0; i < n && id < count; i++) {
+                const subIdx = i % cat.subCategories.length;
+                const subCat = cat.subCategories[subIdx];
+                const sellerIdx = (i + ci * 2) % cat.sellers.length;
+                const seller = cat.sellers[sellerIdx];
+                const name = cat.names[subCat][i % cat.names[subCat].length];
+                const t = n > 1 ? i / (n - 1) : 0.5;
+                const price = Math.round(cat.priceRange[0] + (cat.priceRange[1] - cat.priceRange[0]) * t * (0.55 + 0.5 * Math.random()));
+                const rating = clamp(Math.round((3.0 + t * 2.0 + randomFloat(-0.25, 0.25)) * 10) / 10, 1, 5);
+                const sales = Math.round(20 + t * 700 + randomInt(-15, 15));
+                const discount = i % 3 === 0 ? 0 : [5, 10, 15, 20, 25, 30, 40, 50][i % 8];
+                const stock = i % 4 === 0 ? 0 : randomInt(3, 60);
+                const reviews = Math.max(0, Math.round(sales * randomFloat(0.02, 0.07)));
+                const dayOffset = Math.floor((id / count) * 175) + randomInt(-4, 4);
+                const date = new Date();
+                date.setDate(date.getDate() - Math.max(0, dayOffset));
+                products.push({
+                    id: id + 1, name, category: cat.name, subCategory: subCat, seller,
+                    price, rating, reviews, sales, stock, inStock: stock > 0,
+                    discount, dateAdded: formatDate(date)
+                });
+                id++;
+            }
+        });
         return products;
     }
 
@@ -787,7 +785,7 @@
     }
 
     function init() {
-        allProducts = generateAllProducts(300);
+        allProducts = generateAllProducts(50);
         filteredProducts = [...allProducts];
 
         allCategories = getUniqueValues(allProducts, 'category');
