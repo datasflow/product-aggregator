@@ -1,8 +1,6 @@
 (() => {
     'use strict';
 
-    const COLORS = ['#00f0ff', '#ff6b6b', '#ffd93d', '#6bff6b', '#c084fc', '#fb923c'];
-
     const CATEGORIES = [
         {
             name: 'Электроника',
@@ -77,9 +75,6 @@
             priceRange: [100, 3000]
         }
     ];
-
-    const CATEGORY_COLORS = {};
-    CATEGORIES.forEach((c, i) => CATEGORY_COLORS[c.name] = COLORS[i % COLORS.length]);
 
     let allProducts = [];
     let filteredProducts = [];
@@ -290,17 +285,44 @@
         document.getElementById('stat-sellers').textContent = sellers;
     }
 
+    function getThemeColors() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        return {
+            isDark,
+            tooltipBg: isDark ? '#131a2b' : '#ffffff',
+            tooltipBorder: isDark ? '#1e2a4a' : '#e0e3eb',
+            tooltipText: isDark ? '#e6f1ff' : '#1a1d2e',
+            labelPrimary: isDark ? '#e6f1ff' : '#1a1d2e',
+            labelSecondary: isDark ? '#8892b0' : '#5a6075',
+            labelMuted: isDark ? '#4a5680' : '#a0a5b8',
+            border: isDark ? '#1e2a4a' : '#e0e3eb',
+            axisLine: isDark ? '#1e2a4a' : '#d0d3db',
+            cats: isDark
+                ? ['#00f0ff', '#ff6b6b', '#ffd93d', '#6bff6b', '#c084fc', '#fb923c']
+                : ['#0099cc', '#dc3545', '#e8950a', '#28a745', '#7c3aed', '#ea580c'],
+            calendarColors: isDark
+                ? ['#0a0e17', '#0d2440', '#0a3d5c', '#00668a', '#00a0c0', '#00f0ff']
+                : ['#f0f2f5', '#d4e8f0', '#a8d0e8', '#6bb8d8', '#3a9fc4', '#0088b0']
+        };
+    }
+
+    function catColor(cat, colors) {
+        const idx = CATEGORIES.findIndex(c => c.name === cat);
+        return colors[idx >= 0 ? idx : 0];
+    }
+
     function renderSankey(chart, data) {
         if (!data.length) {
             chart.setOption({ series: [] }, true);
             return;
         }
-        const cats = [...new Set(data.map(p => p.category))];
+        const T = getThemeColors();
+        const catList = [...new Set(data.map(p => p.category))];
         const subs = [...new Set(data.map(p => p.subCategory))];
         const sels = [...new Set(data.map(p => p.seller))];
 
         const nodes = [
-            ...cats.map(c => ({ name: c, itemStyle: { color: CATEGORY_COLORS[c] } })),
+            ...catList.map(c => ({ name: c, itemStyle: { color: catColor(c, T.cats) } })),
             ...subs.map(s => ({ name: s })),
             ...sels.map(s => ({ name: s }))
         ];
@@ -318,7 +340,7 @@
         });
 
         chart.setOption({
-            tooltip: { trigger: 'item', triggerOn: 'mousemove', backgroundColor: '#131a2b', borderColor: '#1e2a4a', textStyle: { color: '#e6f1ff', fontSize: 12 } },
+            tooltip: { trigger: 'item', triggerOn: 'mousemove', backgroundColor: T.tooltipBg, borderColor: T.tooltipBorder, textStyle: { color: T.tooltipText, fontSize: 12 } },
             series: [{
                 type: 'sankey',
                 layout: 'none',
@@ -330,7 +352,7 @@
                 links: links,
                 lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.3 },
                 emphasis: { focus: 'adjacency', lineStyle: { opacity: 0.6 } },
-                label: { color: '#8892b0', fontSize: 10 }
+                label: { color: T.labelSecondary, fontSize: 10 }
             }]
         }, true);
     }
@@ -340,19 +362,20 @@
             chart.setOption({ series: [] }, true);
             return;
         }
+        const T = getThemeColors();
         const sampled = data.length > 300 ? data.filter(() => Math.random() < 300 / data.length) : data;
         const maxPrice = Math.max(...sampled.map(p => p.price));
         const maxSales = Math.max(...sampled.map(p => p.sales));
         const maxReviews = Math.max(...sampled.map(p => p.reviews));
-        const colorList = sampled.map(p => CATEGORY_COLORS[p.category] || '#8892b0');
+        const colorList = sampled.map(p => catColor(p.category, T.cats));
         const nameList = sampled.map(p => p.name);
 
         chart.setOption({
             tooltip: {
                 padding: 10,
-                backgroundColor: '#131a2b',
-                borderColor: '#1e2a4a',
-                textStyle: { color: '#e6f1ff', fontSize: 12 },
+                backgroundColor: T.tooltipBg,
+                borderColor: T.tooltipBorder,
+                textStyle: { color: T.tooltipText, fontSize: 12 },
                 formatter: (params) => {
                     const v = params.value;
                     const idx = params.dataIndex;
@@ -365,16 +388,16 @@
                 }
             },
             parallelAxis: [
-                { dim: 0, name: 'Цена, ₽', max: maxPrice, axisLabel: { color: '#8892b0', fontSize: 10 }, nameTextStyle: { color: '#8892b0', fontSize: 10 } },
-                { dim: 1, name: 'Рейтинг', min: 1, max: 5, axisLabel: { color: '#8892b0', fontSize: 10 }, nameTextStyle: { color: '#8892b0', fontSize: 10 } },
-                { dim: 2, name: 'Продажи', max: maxSales, axisLabel: { color: '#8892b0', fontSize: 10 }, nameTextStyle: { color: '#8892b0', fontSize: 10 } },
-                { dim: 3, name: 'Скидка %', max: 100, axisLabel: { color: '#8892b0', fontSize: 10 }, nameTextStyle: { color: '#8892b0', fontSize: 10 } },
-                { dim: 4, name: 'Отзывы', max: maxReviews, axisLabel: { color: '#8892b0', fontSize: 10 }, nameTextStyle: { color: '#8892b0', fontSize: 10 } }
+                { dim: 0, name: 'Цена, ₽', max: maxPrice, axisLabel: { color: T.labelSecondary, fontSize: 10 }, nameTextStyle: { color: T.labelSecondary, fontSize: 10 } },
+                { dim: 1, name: 'Рейтинг', min: 1, max: 5, axisLabel: { color: T.labelSecondary, fontSize: 10 }, nameTextStyle: { color: T.labelSecondary, fontSize: 10 } },
+                { dim: 2, name: 'Продажи', max: maxSales, axisLabel: { color: T.labelSecondary, fontSize: 10 }, nameTextStyle: { color: T.labelSecondary, fontSize: 10 } },
+                { dim: 3, name: 'Скидка %', max: 100, axisLabel: { color: T.labelSecondary, fontSize: 10 }, nameTextStyle: { color: T.labelSecondary, fontSize: 10 } },
+                { dim: 4, name: 'Отзывы', max: maxReviews, axisLabel: { color: T.labelSecondary, fontSize: 10 }, nameTextStyle: { color: T.labelSecondary, fontSize: 10 } }
             ],
             parallel: {
                 left: 50, right: 60, top: 16, bottom: 20,
-                axisLine: { lineStyle: { color: '#1e2a4a' } },
-                axisTick: { lineStyle: { color: '#1e2a4a' } }
+                axisLine: { lineStyle: { color: T.axisLine } },
+                axisTick: { lineStyle: { color: T.axisLine } }
             },
             series: [{
                 type: 'parallel',
@@ -395,6 +418,7 @@
             chart.setOption({ series: [] }, true);
             return;
         }
+        const T = getThemeColors();
         const salesByDate = {};
         data.forEach(p => {
             salesByDate[p.dateAdded] = (salesByDate[p.dateAdded] || 0) + p.sales;
@@ -411,9 +435,9 @@
 
         chart.setOption({
             tooltip: {
-                backgroundColor: '#131a2b',
-                borderColor: '#1e2a4a',
-                textStyle: { color: '#e6f1ff', fontSize: 12 },
+                backgroundColor: T.tooltipBg,
+                borderColor: T.tooltipBorder,
+                textStyle: { color: T.tooltipText, fontSize: 12 },
                 formatter: (p) => {
                     return `${p.data[0]}<br/>Продажи: <strong>${formatNum(p.data[1])}</strong>`;
                 }
@@ -425,10 +449,8 @@
                 orient: 'horizontal',
                 left: 'center',
                 bottom: 8,
-                textStyle: { color: '#8892b0', fontSize: 10 },
-                inRange: {
-                    color: ['#0a0e17', '#0d2440', '#0a3d5c', '#00668a', '#00a0c0', '#00f0ff']
-                }
+                textStyle: { color: T.labelSecondary, fontSize: 10 },
+                inRange: { color: T.calendarColors }
             },
             calendar: {
                 range: [startStr, endStr],
@@ -437,11 +459,11 @@
                 right: 20,
                 top: 16,
                 bottom: 48,
-                splitLine: { lineStyle: { color: '#1e2a4a', width: 1 } },
-                itemStyle: { color: '#0a0e17', borderWidth: 2, borderColor: '#0a0e17' },
-                dayLabel: { color: '#4a5680', fontSize: 9, nameMap: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] },
-                monthLabel: { color: '#8892b0', fontSize: 10 },
-                yearLabel: { show: true, color: '#8892b0', fontSize: 10 }
+                splitLine: { lineStyle: { color: T.border, width: 1 } },
+                itemStyle: { color: T.isDark ? '#0a0e17' : '#f0f2f5', borderWidth: 2, borderColor: T.isDark ? '#0a0e17' : '#ffffff' },
+                dayLabel: { color: T.labelMuted, fontSize: 9, nameMap: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] },
+                monthLabel: { color: T.labelSecondary, fontSize: 10 },
+                yearLabel: { show: true, color: T.labelSecondary, fontSize: 10 }
             },
             series: [{
                 type: 'heatmap',
@@ -457,12 +479,13 @@
             chart.setOption({ series: [] }, true);
             return;
         }
-        const cats = [...new Set(data.map(p => p.category))];
+        const T = getThemeColors();
+        const catList = [...new Set(data.map(p => p.category))];
         const sels = [...new Set(data.map(p => p.seller))];
 
         const nodes = [
-            ...cats.map(c => ({ name: c, itemStyle: { color: CATEGORY_COLORS[c] }, symbolSize: 22, label: { show: true, color: '#e6f1ff', fontSize: 11 } })),
-            ...sels.map(s => ({ name: s, symbolSize: 14, label: { show: true, color: '#8892b0', fontSize: 9 } }))
+            ...catList.map(c => ({ name: c, itemStyle: { color: catColor(c, T.cats) }, symbolSize: 22, label: { show: true, color: T.labelPrimary, fontSize: 11 } })),
+            ...sels.map(s => ({ name: s, symbolSize: 14, label: { show: true, color: T.labelSecondary, fontSize: 9 } }))
         ];
 
         const edgeMap = {};
@@ -479,9 +502,9 @@
 
         chart.setOption({
             tooltip: {
-                backgroundColor: '#131a2b',
-                borderColor: '#1e2a4a',
-                textStyle: { color: '#e6f1ff', fontSize: 12 },
+                backgroundColor: T.tooltipBg,
+                borderColor: T.tooltipBorder,
+                textStyle: { color: T.tooltipText, fontSize: 12 },
                 formatter: (p) => {
                     if (p.dataType === 'edge') {
                         return `${p.data.source} → ${p.data.target}<br/>Товаров: <strong>${p.data.value}</strong>`;
@@ -513,11 +536,11 @@
                 },
                 label: {
                     show: true,
-                    color: '#8892b0',
+                    color: T.labelSecondary,
                     fontSize: 10
                 },
                 itemStyle: {
-                    borderColor: '#1e2a4a',
+                    borderColor: T.border,
                     borderWidth: 1
                 }
             }]
@@ -529,13 +552,14 @@
             chart.setOption({ series: [] }, true);
             return;
         }
-        const cats = [...new Set(data.map(p => p.category))];
-        const treemapData = cats.map(cat => {
+        const T = getThemeColors();
+        const catList = [...new Set(data.map(p => p.category))];
+        const treemapData = catList.map(cat => {
             const items = data.filter(p => p.category === cat);
             const subs = [...new Set(items.map(p => p.subCategory))];
             return {
                 name: cat,
-                itemStyle: { color: CATEGORY_COLORS[cat] },
+                itemStyle: { color: catColor(cat, T.cats) },
                 children: subs.map(sub => {
                     const count = items.filter(p => p.subCategory === sub).length;
                     return { name: sub, value: count };
@@ -543,22 +567,14 @@
             };
         });
 
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        const labelColor = isDark ? '#e6f1ff' : '#1a1d2e';
-        const borderColor = isDark ? '#0a0e17' : '#ffffff';
+        const borderColor = T.isDark ? '#0a0e17' : '#ffffff';
 
         chart.setOption({
             tooltip: {
-                backgroundColor: isDark ? '#131a2b' : '#ffffff',
-                borderColor: isDark ? '#1e2a4a' : '#e0e3eb',
-                textStyle: { color: isDark ? '#e6f1ff' : '#1a1d2e', fontSize: 12 },
-                formatter: (p) => {
-                    if (p.dataType === 'node' && p.treePathInfo) {
-                        const path = p.treePathInfo.map(n => n.name).filter(Boolean).join(' / ');
-                        return `<strong>${path}</strong><br/>Товаров: <strong>${p.value}</strong>`;
-                    }
-                    return `<strong>${p.name}</strong><br/>Товаров: ${p.value || 0}`;
-                }
+                backgroundColor: T.tooltipBg,
+                borderColor: T.tooltipBorder,
+                textStyle: { color: T.tooltipText, fontSize: 12 },
+                formatter: (p) => `<strong>${p.name}</strong><br/>Товаров: <strong>${p.value}</strong>`
             },
             series: [{
                 type: 'treemap',
@@ -576,7 +592,7 @@
                         if (p.name && p.value != null) return `${p.name}\n${p.value} шт`;
                         return p.name || '';
                     },
-                    color: labelColor,
+                    color: T.labelPrimary,
                     fontSize: 10,
                     fontWeight: 'bold'
                 },
@@ -757,7 +773,7 @@
     }
 
     function initThemeToggle() {
-        const saved = localStorage.getItem('theme') || 'light';
+        const saved = localStorage.getItem('theme') || 'dark';
         document.documentElement.setAttribute('data-theme', saved);
         applyChartTheme(saved);
 
